@@ -61,6 +61,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (quantity < 1) {
       return "Choose at least one unit.";
     }
+    const inCart = items.find((i) => i.productId === product.id)?.quantity ?? 0;
+    if (inCart + quantity > product.stock) {
+      return `Only ${product.stock} units available, and you already have ${inCart} in your cart.`;
+    }
     persist(mergeItem(items, product, quantity), coupons);
     return null;
   };
