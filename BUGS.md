@@ -18,6 +18,8 @@ Sorted by priority (most important first). All bugs were reproduced on a fresh i
 | BUG-12 | Names/addresses with accents or ñ are rejected | Found by me (assumption) | Medium | P2 |
 | BUG-13 | After emptying the cart, no coupon can be applied | Found by me | Low | P3 |
 
+**Fixes (optional extension):** every bug has a minimal fix in `app/`, one commit per bug with the ID in the message (`git log --oneline`). BUG-08 and BUG-13 share one root cause, so they share one commit. With all the fixes applied, the full suite passes (24/24).
+
 **Note on the tests the team left:** `tests/cart.spec.ts` "the cart total is calculated correctly" only checked that the total was *visible*, so it could never catch a wrong amount. I rewrote it to assert the values. `tests/login.spec.ts` is fine as a smoke test.
 
 ---
