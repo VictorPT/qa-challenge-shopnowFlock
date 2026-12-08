@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { cartTotals, type Coupon } from "../shared/money.js";
-import { load, nextId, resetData, save, type Order, type User } from "./db.js";
+import { load, nextId, resetData, save, type Order, type OrderItem, type User } from "./db.js";
 
 const COUPONS: Record<string, number> = {
   FLOCK10: 10,
@@ -158,7 +158,7 @@ api.post("/checkout", requireUser, async (req, res) => {
   }
 
   const data = load();
-  const lines = [];
+  const lines: OrderItem[] = [];
   for (const item of items) {
     const product = data.products.find((p) => p.id === Number(item.productId));
     if (!product) {
@@ -171,6 +171,16 @@ api.post("/checkout", requireUser, async (req, res) => {
       return;
     }
     lines.push({ productId: product.id, name: product.name, price: product.price, quantity });
+  }
+
+  const outOfStock = (products: { id: number; stock: number }[]) => {
+    const requested = new Map<number, number>();
+    for (const line of lines) requested.set(line.productId, (requested.get(line.productId) ?? 0) + line.quantity);
+    return [...requested].find(([id, qty]) => qty > (products.find((p) => p.id === id)?.stock ?? 0));
+  };
+  if (outOfStock(data.products)) {
+    res.status(409).json({ error: "Some products don't have enough stock." });
+    return;
   }
 
   const codes: string[] = Array.isArray(coupons) ? coupons.map(String) : [];
@@ -194,6 +204,10 @@ api.post("/checkout", requireUser, async (req, res) => {
   }
 
   const fresh = load();
+  if (outOfStock(fresh.products)) {
+    res.status(409).json({ error: "Some products don't have enough stock." });
+    return;
+  }
   const now = new Date().toISOString();
   const orderId = nextId(fresh.orders);
   const paymentId = nextId(fresh.payments);
