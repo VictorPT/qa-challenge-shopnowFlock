@@ -166,6 +166,10 @@ api.post("/checkout", requireUser, async (req, res) => {
       return;
     }
     const quantity = Number(item.quantity);
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      res.status(400).json({ error: "Quantities must be whole numbers of at least 1." });
+      return;
+    }
     lines.push({ productId: product.id, name: product.name, price: product.price, quantity });
   }
 
